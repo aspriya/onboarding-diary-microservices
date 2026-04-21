@@ -33,6 +33,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.state.jwt_secret = settings.JWT_SECRET
 app.dependency_overrides[get_db] = get_db_session
 app.include_router(router)
 

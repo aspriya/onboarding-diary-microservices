@@ -18,7 +18,7 @@ def get_current_user_from_headers(
         return TokenData(user_id=user_id, email=email, role=role)
 
     if credentials is not None:
-        return decode_jwt(credentials.credentials)
+        return decode_jwt(credentials.credentials, request.app.state.jwt_secret)
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

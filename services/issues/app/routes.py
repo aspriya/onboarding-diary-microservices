@@ -31,11 +31,11 @@ async def list_issues(
     )
     pages = math.ceil(total / limit) if total > 0 else 0
     return PaginatedResponse(
-        items=[IssueResponse.model_validate(i) for i in items],
+        data=[IssueResponse.model_validate(i) for i in items],
         total=total,
         page=page,
         limit=limit,
-        pages=pages,
+        total_pages=pages,
     )
 
 
@@ -55,11 +55,11 @@ async def list_issues_by_user(
     items, total = await crud.list_issues_by_user(db, user_id, page, limit)
     pages = math.ceil(total / limit) if total > 0 else 0
     return PaginatedResponse(
-        items=[IssueResponse.model_validate(i) for i in items],
+        data=[IssueResponse.model_validate(i) for i in items],
         total=total,
         page=page,
         limit=limit,
-        pages=pages,
+        total_pages=pages,
     )
 
 

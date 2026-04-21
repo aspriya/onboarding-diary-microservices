@@ -31,11 +31,11 @@ async def list_notes(
         db, user_id=current_user.user_id, page=page, limit=limit, tags=tag_list
     )
     return PaginatedResponse[NoteResponse](
-        items=[NoteResponse.model_validate(i) for i in items],
+        data=[NoteResponse.model_validate(i) for i in items],
         total=total,
         page=page,
         limit=limit,
-        pages=math.ceil(total / limit) if total else 0,
+        total_pages=math.ceil(total / limit) if total else 0,
     )
 
 
@@ -107,11 +107,11 @@ async def list_notes_by_user(
 ):
     items, total = await crud.list_notes_by_user(db, user_id=user_id, page=page, limit=limit)
     return PaginatedResponse[NoteResponse](
-        items=[NoteResponse.model_validate(i) for i in items],
+        data=[NoteResponse.model_validate(i) for i in items],
         total=total,
         page=page,
         limit=limit,
-        pages=math.ceil(total / limit) if total else 0,
+        total_pages=math.ceil(total / limit) if total else 0,
     )
 
 

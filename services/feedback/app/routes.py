@@ -49,11 +49,11 @@ async def list_feedback(
         db, user_id=user_id, feedback_type=type, page=page, limit=limit
     )
     return PaginatedResponse[FeedbackResponse](
-        items=[FeedbackResponse.model_validate(i) for i in result["items"]],
+        data=[FeedbackResponse.model_validate(i) for i in result["items"]],
         total=result["total"],
         page=result["page"],
         limit=result["limit"],
-        pages=result["pages"],
+        total_pages=result["pages"],
     )
 
 
@@ -83,11 +83,11 @@ async def list_feedback_by_user(
         db, user_id=user_id, feedback_type=type, page=page, limit=limit
     )
     return PaginatedResponse[FeedbackResponse](
-        items=[FeedbackResponse.model_validate(i) for i in result["items"]],
+        data=[FeedbackResponse.model_validate(i) for i in result["items"]],
         total=result["total"],
         page=result["page"],
         limit=result["limit"],
-        pages=result["pages"],
+        total_pages=result["pages"],
     )
 
 
