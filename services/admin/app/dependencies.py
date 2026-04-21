@@ -24,4 +24,4 @@ async def get_db(request: Request) -> AsyncGenerator[AsyncSession, None]:
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
-AdminUser = require_roles("admin")
+AdminUser = Depends(require_roles("admin"))

@@ -6,6 +6,7 @@ from .config import settings
 from .routes import router
 
 app = FastAPI(title="Note Service", version="1.0.0")
+app.state.jwt_secret = settings.JWT_SECRET
 app.include_router(router)
 
 

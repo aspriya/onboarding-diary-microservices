@@ -33,6 +33,6 @@ class ErrorResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    status: str
+    status: str = "healthy"
     service: str
-    timestamp: datetime
+    timestamp: datetime | None = None

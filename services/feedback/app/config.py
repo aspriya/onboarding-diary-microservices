@@ -6,7 +6,8 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     """Feedback service settings."""
 
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/feedback_db"
+    DATABASE_URL: str = "postgresql+asyncpg://localhost:5432/feedback_db"
+    JWT_SECRET: str
     SERVICE_NAME: str = "feedback-service"
     DEBUG: bool = False
 

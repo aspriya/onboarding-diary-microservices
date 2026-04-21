@@ -63,6 +63,16 @@ def conflict_error(msg: str = "Conflict") -> ServiceError:
     )
 
 
+def forbidden(msg: str = "Forbidden") -> ServiceError:
+    """Alias for forbidden_error for backward compatibility."""
+    return forbidden_error(msg)
+
+
+def not_found(msg: str = "Not found") -> ServiceError:
+    """Alias for not_found_error for backward compatibility."""
+    return not_found_error(msg)
+
+
 async def service_error_handler(_request: Request, exc: ServiceError) -> JSONResponse:
     """FastAPI exception handler for ServiceError."""
     return JSONResponse(

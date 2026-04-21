@@ -1,11 +1,12 @@
 version: "3.9"
 
 services:
+  # Databases
   auth-db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: auth_db
     ports:
       - "5433:5432"
@@ -17,6 +18,87 @@ services:
       timeout: 5s
       retries: 5
 
+  task-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: task_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - task_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  issue-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: issue_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - issue_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  feedback-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: feedback_db
+    ports:
+      - "5436:5432"
+    volumes:
+      - feedback_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  note-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: note_db
+    ports:
+      - "5437:5432"
+    volumes:
+      - note_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  checklist-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: checklist_db
+    ports:
+      - "5438:5432"
+    volumes:
+      - checklist_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Services
   auth-service:
     build:
       context: .
@@ -24,9 +106,9 @@ services:
     ports:
       - "8001:8001"
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@auth-db:5432/auth_db
-      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
-      JWT_EXPIRES_DAYS: 7
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@auth-db:5432/auth_db
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_EXPIRES_DAYS: "7"
     depends_on:
       auth-db:
         condition: service_healthy
@@ -38,12 +120,98 @@ services:
     ports:
       - "8008:8008"
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@auth-db:5432/auth_db
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@auth-db:5432/auth_db
       AUTH_SERVICE_URL: http://auth-service:8001
-      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
     depends_on:
       auth-db:
         condition: service_healthy
+
+  task-service:
+    build:
+      context: .
+      dockerfile: services/tasks/Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@task-db:5432/task_db
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      task-db:
+        condition: service_healthy
+
+  issue-service:
+    build:
+      context: .
+      dockerfile: services/issues/Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@issue-db:5432/issue_db
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      issue-db:
+        condition: service_healthy
+
+  feedback-service:
+    build:
+      context: .
+      dockerfile: services/feedback/Dockerfile
+    ports:
+      - "8004:8004"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@feedback-db:5432/feedback_db
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      feedback-db:
+        condition: service_healthy
+
+  note-service:
+    build:
+      context: .
+      dockerfile: services/notes/Dockerfile
+    ports:
+      - "8005:8005"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@note-db:5432/note_db
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      note-db:
+        condition: service_healthy
+
+  checklist-service:
+    build:
+      context: .
+      dockerfile: services/checklists/Dockerfile
+    ports:
+      - "8006:8006"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@checklist-db:5432/checklist_db
+      AUTH_SERVICE_URL: http://auth-service:8001
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      checklist-db:
+        condition: service_healthy
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: services/analytics/Dockerfile
+    ports:
+      - "8007:8007"
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8001
+      TASK_SERVICE_URL: http://task-service:8002
+      ISSUE_SERVICE_URL: http://issue-service:8003
+      FEEDBACK_SERVICE_URL: http://feedback-service:8004
+      NOTE_SERVICE_URL: http://note-service:8005
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      - auth-service
+      - task-service
+      - issue-service
+      - feedback-service
+      - note-service
 
   gateway:
     build:
@@ -52,12 +220,38 @@ services:
     ports:
       - "8000:8000"
     environment:
-      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       AUTH_SERVICE_URL: http://auth-service:8001
+      TASK_SERVICE_URL: http://task-service:8002
+      ISSUE_SERVICE_URL: http://issue-service:8003
+      FEEDBACK_SERVICE_URL: http://feedback-service:8004
+      NOTE_SERVICE_URL: http://note-service:8005
+      CHECKLIST_SERVICE_URL: http://checklist-service:8006
+      ANALYTICS_SERVICE_URL: http://analytics-service:8007
       ADMIN_SERVICE_URL: http://admin-service:8008
     depends_on:
       - auth-service
       - admin-service
+      - task-service
+      - issue-service
+      - feedback-service
+      - note-service
+      - checklist-service
+      - analytics-service
+
+  frontend:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
 
 volumes:
   auth_db_data:
+  task_db_data:
+  issue_db_data:
+  feedback_db_data:
+  note_db_data:
+  checklist_db_data:

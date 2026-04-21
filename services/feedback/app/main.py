@@ -13,6 +13,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.state.jwt_secret = settings.JWT_SECRET
 app.include_router(router)
 
 

@@ -16,7 +16,7 @@ from app.schemas import (
     TemplateResponse,
     TemplateUpdate,
 )
-from shared.auth import CurrentUser, get_current_user, require_role
+from shared.auth import TokenData, get_current_user, require_role
 
 router = APIRouter(prefix="/api/checklists", tags=["checklists"])
 
@@ -30,7 +30,7 @@ manager_or_admin = require_role("manager", "admin")
 @router.get("/templates", response_model=list[TemplateListResponse])
 async def list_templates(
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
     return await crud.list_templates(db)
 
@@ -39,7 +39,7 @@ async def list_templates(
 async def get_template(
     template_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
     template = await crud.get_template(db, template_id)
     if not template:
@@ -53,7 +53,7 @@ async def get_template(
 async def create_template(
     data: TemplateCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(admin_only),
+    current_user: TokenData = Depends(admin_only),
 ):
     return await crud.create_template(db, data, current_user.user_id)
 
@@ -63,7 +63,7 @@ async def update_template(
     template_id: str,
     data: TemplateUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(admin_only),
+    current_user: TokenData = Depends(admin_only),
 ):
     template = await crud.update_template(db, template_id, data)
     if not template:
@@ -75,7 +75,7 @@ async def update_template(
 async def delete_template(
     template_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(admin_only),
+    current_user: TokenData = Depends(admin_only),
 ):
     deleted = await crud.delete_template(db, template_id)
     if not deleted:
@@ -93,7 +93,7 @@ async def delete_template(
 async def assign_checklist(
     data: AssignRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(manager_or_admin),
+    current_user: TokenData = Depends(manager_or_admin),
 ):
     try:
         result = await crud.assign_checklist(db, data)
@@ -110,7 +110,7 @@ async def assign_checklist(
 @router.get("/mine", response_model=list[AssignedChecklistListResponse])
 async def get_my_checklists(
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
     return await crud.get_my_checklists(db, current_user.user_id)
 
@@ -119,7 +119,7 @@ async def get_my_checklists(
 async def get_my_checklist(
     checklist_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
     checklist = await crud.get_my_checklist(db, checklist_id, current_user.user_id)
     if not checklist:
@@ -135,7 +135,7 @@ async def toggle_item(
     item_id: str,
     data: AssignedItemUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
     item = await crud.toggle_item(db, checklist_id, item_id, current_user.user_id, data)
     if not item:

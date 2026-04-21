@@ -49,15 +49,26 @@ def get_current_user(request: Request) -> TokenData:
 CurrentUser = Annotated[TokenData, Depends(get_current_user)]
 
 
-def require_roles(*roles: str):
-    """FastAPI dependency factory that checks if the current user has one of the required roles."""
+def decode_jwt(token: str, secret: str) -> TokenData:
+    """Alias for decode_token for backward compatibility."""
+    return decode_token(token, secret)
 
-    def role_checker(current_user: CurrentUser) -> TokenData:
-        if current_user.role not in roles:
+
+def require_roles(*roles: str):
+    """Return a callable dependency that checks if the current user has one of the required roles."""
+
+    def role_checker(request: Request) -> TokenData:
+        user = get_current_user(request)
+        if user.role not in roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Role '{current_user.role}' is not authorized. Required: {', '.join(roles)}",
+                detail=f"Role '{user.role}' is not authorized. Required: {', '.join(roles)}",
             )
-        return current_user
+        return user
 
-    return Depends(role_checker)
+    return role_checker
+
+
+def require_role(*roles: str):
+    """Alias for require_roles for backward compatibility."""
+    return require_roles(*roles)

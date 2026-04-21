@@ -7,11 +7,27 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    """Declarative base for all ORM models."""
+    pass
 
 
 def create_async_engine_from_url(url: str):
     """Create an async SQLAlchemy engine from a database URL."""
     return create_async_engine(url, echo=False, future=True)
+
+
+def create_engine(url: str):
+    """Alias for create_async_engine_from_url used by entry services."""
+    return create_async_engine(url, echo=False, future=True)
+
+
+def create_session_factory(engine):
+    """Create an async session factory from an engine."""
+    return async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
 class AsyncSessionFactory:

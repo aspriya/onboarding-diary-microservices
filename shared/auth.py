@@ -1,13 +1,10 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from jose import jwt, JWTError
+"""JWT authentication utilities and FastAPI dependencies."""
+
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request, status
+from jose import JWTError, jwt
 from pydantic import BaseModel
-import os
-
-security = HTTPBearer(auto_error=False)
-
-JWT_SECRET = os.getenv("JWT_SECRET", "dev-secret-key")
-JWT_ALGORITHM = "HS256"
 
 
 class TokenData(BaseModel):
@@ -16,36 +13,62 @@ class TokenData(BaseModel):
     role: str
 
 
-def decode_jwt(token: str) -> TokenData:
+def decode_token(token: str, secret: str) -> TokenData:
+    """Decode a JWT token and return TokenData."""
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return TokenData(
-            user_id=payload["sub"],
-            email=payload.get("email", ""),
-            role=payload.get("role", "recruit"),
-        )
+        payload = jwt.decode(token, secret, algorithms=["HS256"])
+        user_id: str | None = payload.get("user_id")
+        email: str | None = payload.get("email")
+        role: str | None = payload.get("role")
+        if user_id is None or email is None or role is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token payload",
+            )
+        return TokenData(user_id=user_id, email=email, role=role)
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
+            detail="Could not validate credentials",
         )
 
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-) -> TokenData:
-    if credentials is None:
+def get_current_user(request: Request) -> TokenData:
+    """FastAPI dependency that extracts and validates the Bearer token."""
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
+            detail="Missing or invalid Authorization header",
         )
-    return decode_jwt(credentials.credentials)
+    token = auth_header.split(" ", 1)[1]
+    secret = request.app.state.jwt_secret
+    return decode_token(token, secret)
 
 
-def require_roles(*roles):
-    def checker(user: TokenData = Depends(get_current_user)):
+CurrentUser = Annotated[TokenData, Depends(get_current_user)]
+
+
+def decode_jwt(token: str, secret: str) -> TokenData:
+    """Alias for decode_token for backward compatibility."""
+    return decode_token(token, secret)
+
+
+def require_roles(*roles: str):
+    """Return a callable dependency that checks if the current user has one of the required roles."""
+
+    def role_checker(request: Request) -> TokenData:
+        user = get_current_user(request)
         if user.role not in roles:
-            raise HTTPException(status_code=403, detail="Forbidden")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Role '{user.role}' is not authorized. Required: {', '.join(roles)}",
+            )
         return user
 
-    return checker
+    return role_checker
+
+
+def require_role(*roles: str):
+    """Alias for require_roles for backward compatibility."""
+    return require_roles(*roles)
