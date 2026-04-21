@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.egg-info/
+file::memory:
+*.db
+.pytest_cache/
